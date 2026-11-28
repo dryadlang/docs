@@ -24,7 +24,7 @@ C++ runtime / OS syscalls
 
 ```
 @std/
-├── core/           IDisposable, IEnumerable, exception factories
+├── core/           contracts (IResource, IIterable, IEquivalent, ...), exception factories
 ├── buffers/        Buffer — managed byte arrays
 ├── bytes/          byte operations over Buffer
 ├── text/           byte-indexed UTF-8 text and StringBuilder
@@ -55,7 +55,7 @@ Every package is importable from `@std/<package>`, which resolves to its barrel
 
 - Public functions are `Type_PascalCase`: `Buffer_FromString`, `Fs_ReadFile`, `Promise_Resolve`,
   `TcpClient_Connect`. The prefix is the type or area the function belongs to.
-- Classes, interfaces and constant groups are PascalCase: `List`, `IDisposable`, `FileMode_Read`.
+- Classes, interfaces and constant groups are PascalCase: `List`, `IResource`, `FileMode_Read`. Contracts (interfaces) start with `I` and use Dryad's own names (`IResource`, `IIterable`, `IKeyed`), not .NET's.
 - Methods and object members are camelCase: `list.get(0)`, `Path.join(a, b)`.
 - Helpers start with an underscore (`_List_ensureIndex`) and are not part of the API, even though the
   module system can import them. (The language also has an `internal` modifier; the stdlib does not use it yet.)
