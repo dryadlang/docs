@@ -138,7 +138,8 @@ version = "0.1.0"
 entry = "src/postgres.dryad"
 ```
 
-The barrel registers the driver once, so applications only need to import it:
+The barrel registers the driver once. Applications import any name from it
+(Dryad has no bare `import "module";`), and the import runs the registration:
 
 ```dryad
 // src/postgres.dryad
@@ -150,7 +151,7 @@ Data_RegisterDriver(new PgDriver());
 
 ```dryad
 // application
-import "@acme/data-postgres";
+import { PgDriver } from "@acme/data-postgres";   // registers "postgres"
 import { Data_Open } from "@std/data";
 
 let db = Data_Open("postgres://app@localhost:5432/shop")[0];
@@ -314,7 +315,7 @@ breaks:
 
 ```dryad
 // @auto-test
-import "@acme/data-postgres";
+import { PgDriver } from "@acme/data-postgres";
 import { DataConformance_Run } from "@std/data";
 
 function test_conformance() {
@@ -459,6 +460,11 @@ print(__runtime_array_length(DataConformance_Run("logged:memory:")));   // 0
 ```
 
 ## 9. Skeleton of a network provider
+
+A complete network provider written this way is `@dryad/data-postgres`, a
+PostgreSQL client in pure Dryad. It covers the wire protocol, SCRAM-SHA-256,
+exact float encoding, and both unit and server tests. Read it alongside this
+section.
 
 A real client speaks the database's wire protocol over `@std/net`. The outline below
 shows where each piece goes. The `_Pg_*` functions are the ones you write; they are
