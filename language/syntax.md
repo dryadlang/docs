@@ -79,6 +79,49 @@ abstract class Shape {
 }
 ```
 
+### Interfaces as contracts
+
+An interface lists methods (and properties) that a class promises to provide.
+Interfaces can extend other interfaces, and a class can implement several:
+
+```dryad
+interface IReader { read(count); }
+interface IWriter { write(data); }
+interface IStream extends IReader, IWriter { close(); }
+
+class Pipe implements IStream {
+    read(count) { return ""; }
+    write(data) { return null; }
+    close() { return null; }
+}
+```
+
+A class declaration fails when the contract is not met:
+
+- a missing member: `Class 'Pipe' must implement all abstract members (missing: close)`;
+- a method that takes fewer parameters than the interface declares:
+  `Method 'write' of class 'Pipe' takes 0 parameter(s) but interface 'IWriter' declares 1`.
+  Extra parameters, for example ones with defaults, are allowed.
+
+An interface can only extend interfaces, and cannot be instantiated with `new`.
+
+`value instanceof T` is `true` when `value` is an instance of class `T`, of a subclass
+of it, or of a class that implements interface `T` (directly, through a superclass, or
+through interface inheritance). It is `false` for anything that is not a class instance
+(`null`, numbers, strings, arrays, objects, and classes themselves). The right-hand side
+must be a class or interface. `instanceof` binds like `<`:
+
+```dryad
+function closeIfPossible(resource) {
+    if (resource instanceof IStream) {
+        resource.close();
+    }
+}
+```
+
+Code that uses `instanceof` runs in the interpreter; in `--vm` mode a function that
+contains it falls back to the interpreter, with the same result.
+
 ### Properties
 
 ```dryad
@@ -101,7 +144,7 @@ p.x = 10;
 | Category | Operators |
 |----------|-----------|
 | Arithmetic | `+` `-` `*` `/` `%` |
-| Comparison | `==` `!=` `<` `<=` `>` `>=` |
+| Comparison | `==` `!=` `<` `<=` `>` `>=` `instanceof` |
 | Logical | `!` `&&` `\|\|` |
 | Bitwise | `&` `\|` `^` `~` `<<` `>>` |
 | Assignment | `=` `+=` `-=` `*=` `/=` |
