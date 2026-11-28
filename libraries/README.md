@@ -8,6 +8,7 @@ Dryad supports first-class user libraries beyond the built-in `@std/*` modules.
 |-------|-------------|
 | [Overview](overview.md) | `.dyd`, `.dyl`, exports, resolution, AOT linking |
 | [Packages](packages.md) | `dryad.toml`, `dryad install`, dependencies |
+| [Writing a data provider](data-providers.md) | Implement `@std/data` contracts for a database (MySQL, PostgreSQL...) |
 
 ## Quick start
 

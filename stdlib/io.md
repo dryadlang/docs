@@ -8,7 +8,10 @@
 |--------|------|
 | `io_errors.dryad` | `ValidatePath`, `NormalizePath`, error helpers |
 | `path.dryad` | `Path.join`, `dirname`, `basename`, `extension`, `ensureDirectory` |
-| `vfs.dryad` | `VFS`, `MemoryBackend`, `NativeBackend` |
+| `vfs.dryad` | `VFS`, `VFS_*`, `MemoryBackend`, `NativeBackend` |
+| `file_store.dryad` | `IFileStore`, the contract every backend implements |
+| `memory_file_store.dryad` | `MemoryFileStore` |
+| `native_file_store.dryad` | `NativeFileStore` |
 | `file.dryad` | `Fs_ReadFile`, `Fs_WriteFile`, `Fs_Exists`, `Fs_RemoveFile`, `Fs_ListDirectory`, `Fs_Mkdir`, `Fs_SetBackend` |
 | `filehandle.dryad` | Handle that accumulates writes and supports append |
 | `io_concurrency.dryad` | `ThreadSafeVFS` — non-reentrant lock around one VFS |
@@ -83,7 +86,7 @@ if (err != null) {
 
 `..` that would climb above a relative path is kept (`../x` stays `../x`). `..` above an absolute root is dropped (`/../x` is `/x`).
 
-A `0` byte is rejected because the operating system would stop the path at that byte and open a different file than the one Dryad checked. `ValidatePath` returns `"Path contains a null byte"`. `MemoryBackend` and `NativeBackend` both go through `ValidatePath`, so `/tmp/../hello.txt` and `/hello.txt` are the same key.
+A `0` byte is rejected because the operating system would stop the path at that byte and open a different file than the one Dryad checked. `ValidatePath` returns `"Path contains a null byte"`. Every store is reached through `ValidatePath` (which also rejects a non-string path with `"Path must be a string"`), so `/tmp/../hello.txt` and `/hello.txt` are the same key.
 
 `Path.ensureDirectory` and `File_Open` in write modes create real directories with `__mkdir`. They are not routed through the in-memory VFS.
 
@@ -103,6 +106,58 @@ VFS_Dispose(vfs);
 `NativeBackend.readFile` checks that the read result is a string. A failed read is `IOException`, and the descriptor is closed. `NativeBackend.writeFile` requires every byte to be written.
 
 After `VFS_Dispose`, reads and writes return `ObjectDisposedException`. `VFS_Exists` returns `false`.
+
+### Writing your own store
+
+A VFS works over any class that implements `IFileStore`, so a package can put files
+anywhere (an archive, an object store, a network share) and every `VFS_*` and `Fs_*`
+call works with it unchanged. `MemoryBackend()` and `NativeBackend()` are just
+`new MemoryFileStore()` and `new NativeFileStore()`.
+
+| Member | Returns |
+|--------|---------|
+| `readFile(path)` | the content string, or `FileNotFoundException` |
+| `writeFile(path, content)` | `null`, or an error |
+| `exists(path)` | `true` / `false` (never an error) |
+| `removeFile(path)` | `null`, or `FileNotFoundException` / `IOException` |
+| `renameFile(oldPath, newPath)` | `null`, or an error |
+| `listDirectory(path)` | an array of names (empty when unusable) |
+| `mkdir(path)` | `null`, or an error |
+| `dispose()` | `null`; calling it twice is harmless (`IFileStore` extends `IResource`) |
+
+The VFS validates and normalizes every path before calling the store, so
+`/docs/sub/../a.txt` arrives as `/docs/a.txt`, and a non-string path never arrives
+(`Path must be a string`). Return errors as strings from `@std/core/exceptions`; do not
+throw. A backend that does not implement the contract is rejected with
+`Backend does not implement IFileStore`.
+
+```dryad
+import { IFileStore, MemoryFileStore, Fs_SetBackend, Fs_WriteFile, Fs_ReadFile } from "@std/io";
+
+// Delegates to a MemoryFileStore and adds "!" to everything it stores.
+class ShoutingStore implements IFileStore {
+    constructor() {
+        this.inner = new MemoryFileStore();
+    }
+
+    readFile(path) { return this.inner.readFile(path); }
+    writeFile(path, content) { return this.inner.writeFile(path, _shout(content)); }
+    exists(path) { return this.inner.exists(path); }
+    removeFile(path) { return this.inner.removeFile(path); }
+    renameFile(oldPath, newPath) { return this.inner.renameFile(oldPath, newPath); }
+    listDirectory(path) { return this.inner.listDirectory(path); }
+    mkdir(path) { return this.inner.mkdir(path); }
+    dispose() { return this.inner.dispose(); }
+}
+
+function _shout(text) {
+    return text + "!";
+}
+
+Fs_SetBackend(new ShoutingStore());
+Fs_WriteFile("/hello.txt", "hi");
+print(Fs_ReadFile("/hello.txt"));   // hi!
+```
 
 ## FileHandle
 
@@ -176,7 +231,7 @@ These go through one process-wide VFS, a `NativeBackend` until
 
 | Function | Returns |
 |----------|---------|
-| `VFS(backend)` | A VFS object over `MemoryBackend()` or `NativeBackend()` |
+| `VFS(backend)` | A VFS object over any `IFileStore` |
 | `VFS_ReadFile(vfs, path)` | File text, or an error |
 | `VFS_WriteFile(vfs, path, content)` | `null`, or an error |
 | `VFS_ListDirectory(vfs, path)` | Array of entries, or an error. An empty path lists `/` |
@@ -187,7 +242,8 @@ These go through one process-wide VFS, a `NativeBackend` until
 | `VFS_Dispose(vfs)` | `null`. Later calls return `ObjectDisposedException` |
 | `MemoryBackend()` | In-memory backend: one map of normalized full paths |
 | `NativeBackend()` | Backend over the runtime filesystem intrinsics |
-| `FileSystemBackend()` | A description string only. Backends are not pluggable: the VFS dispatches on `backend.type` (`"memory"` or `"native"`) |
+| `FileSystemBackend()` | A description string, kept for compatibility. Backends are any `IFileStore` (see [Writing your own store](#writing-your-own-store)) |
+| `new MemoryFileStore()` / `new NativeFileStore()` | The two built-in stores (`IFileStore`) |
 
 ### Paths (`@std/io/path`)
 

@@ -24,14 +24,15 @@ C++ runtime / OS syscalls
 
 ```
 @std/
-├── core/           IDisposable, IEnumerable, exception factories
+├── core/           contracts (IResource, IIterable, IEquivalent, ...), exception factories
 ├── buffers/        Buffer — managed byte arrays
 ├── bytes/          byte operations over Buffer
 ├── text/           byte-indexed UTF-8 text and StringBuilder
 ├── collections/    List, Map, Set, Queue
 ├── io/             VFS, streams, paths, file I/O
 ├── async/          Promise, event loop, threads
-└── net/            sockets, TCP/UDP, TLS, HTTP
+├── net/            sockets, TCP/UDP, TLS, HTTP
+└── data/           data contracts, driver registry, memory SQL provider
 ```
 
 ## Guides
@@ -50,12 +51,13 @@ Every package is importable from `@std/<package>`, which resolves to its barrel
 | Async | [async.md](async.md) | `@std/async` |
 | Threading | [async-threading.md](async-threading.md) | `@std/async/threading` |
 | Networking | [net.md](net.md) | `@std/net` |
+| Data | [data.md](data.md) | `@std/data` |
 
 ## Naming
 
 - Public functions are `Type_PascalCase`: `Buffer_FromString`, `Fs_ReadFile`, `Promise_Resolve`,
   `TcpClient_Connect`. The prefix is the type or area the function belongs to.
-- Classes, interfaces and constant groups are PascalCase: `List`, `IDisposable`, `FileMode_Read`.
+- Classes, interfaces and constant groups are PascalCase: `List`, `IResource`, `FileMode_Read`. Contracts (interfaces) start with `I` and use Dryad's own names (`IResource`, `IIterable`, `IKeyed`), not .NET's.
 - Methods and object members are camelCase: `list.get(0)`, `Path.join(a, b)`.
 - Helpers start with an underscore (`_List_ensureIndex`) and are not part of the API, even though the
   module system can import them. (The language also has an `internal` modifier; the stdlib does not use it yet.)
@@ -187,6 +189,7 @@ import { Promise_Resolve } from "@std/async";
 | I/O | `docs/examples/04-io/` |
 | Async | `docs/examples/05-async/` |
 | Networking | `docs/examples/06-net/` |
+| Data | `docs/examples/09-data/` |
 
 ## Diagram
 

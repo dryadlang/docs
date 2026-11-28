@@ -1,0 +1,21 @@
+// @std/data quick start: the memory provider, parameters, helpers.
+
+import { Data_Open, Data_Execute, Data_Query, Data_Scalar } from "@std/data";
+
+let opened = Data_Open("memory:shop");
+if (opened[1] != null) {
+    print(opened[1]);
+}
+let db = opened[0];
+
+Data_Execute(db, "CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price REAL)");
+Data_Execute(db, "INSERT INTO products VALUES (?, ?, ?), (?, ?, ?)", [1, "pen", 1.5, 2, "book", 12]);
+
+let rows = Data_Query(db, "SELECT name, price FROM products WHERE price > ? ORDER BY price DESC", [1]);
+let i = 0;
+while (i < __runtime_array_length(rows[0])) {
+    print(rows[0][i].name);              // book, then pen
+    i = i + 1;
+}
+print(Data_Scalar(db, "SELECT COUNT(*) FROM products")[0]);    // 2
+db.dispose();
