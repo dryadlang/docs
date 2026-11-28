@@ -145,21 +145,56 @@ while it runs.
 | Name | Description |
 |------|-------------|
 | `TlsStream_IsAvailable()` | `true` when the runtime was built with `DRYAD_ENABLE_TLS=ON` |
-| `TlsStream_Connect(fd, host)` | A `TlsStream` after a client handshake on a connected descriptor, or an error (`"TLS is not available in this build"` without TLS) |
+| `TlsStream_Connect(fd, host, options = null)` | A `TlsStream` after a client handshake on a connected descriptor, or an error. The server certificate is verified (see below) |
+| `new TlsOptions()` | How the client checks the server: `verify` (`true`), `checkHostname` (`true`), `caFile` (`null`) |
 | `TlsStream` | A `Stream` over the TLS session: readable, writable, not seekable |
+
+#### Certificate verification
+
+By default the handshake succeeds only when the server's certificate chains to a CA
+the system trusts (OpenSSL's default trust store) and names `host`: a DNS name is
+matched against the certificate's names, and an IP address against its IP
+addresses. TLS 1.2 is the minimum version. Failures are errors such as:
+
+```text
+TLS handshake failed: certificate verify failed: self-signed certificate
+TLS handshake failed: certificate verify failed: hostname mismatch
+TLS handshake failed: certificate verify failed: certificate has expired
+```
+
+`TlsOptions` changes the checks for one connection:
+
+| Field | Default | Effect |
+|-------|---------|--------|
+| `caFile` | `null` | Path of a PEM file with the CA certificates to trust *instead of* the system's: a private CA, or a self-signed server certificate |
+| `checkHostname` | `true` | `false` checks only that a trusted CA issued the certificate, not that it names `host` (PostgreSQL's `verify-ca`) |
+| `verify` | `true` | `false` accepts any certificate. The connection is encrypted but not authenticated: anyone on the network path can impersonate the server. Use only for throwaway local testing |
+
+```dryad
+import { TcpClient_Connect, TlsStream_Connect, TlsOptions } from "@std/net";
+
+let client = TcpClient_Connect("db.internal", 5432);
+let options = new TlsOptions();
+options.caFile = "/etc/ssl/private-ca.pem";
+let stream = TlsStream_Connect(client._socket._fd, "db.internal", options);
+```
+
+Without TLS support in the build, `TlsStream_Connect` returns
+`"TLS is not available in this build"`.
 
 ### HTTP (`@std/net/http/*`)
 
 | Name | Description |
 |------|-------------|
-| `HttpClient_Create()`, `new HttpClient()` | Client with `get(url)`, `post(url, body)`, `send(request)`, `getAsync(url)`, `postAsync(url, body)`. Returns an `HttpResponse` or an error |
+| `HttpClient_Create()`, `new HttpClient()` | Client with `get(url)`, `post(url, body)`, `send(request)`, `getAsync(url)`, `postAsync(url, body)`. Returns an `HttpResponse` or an error. `client.tlsOptions` (a `TlsOptions`, default `null`) sets how `https://` servers are verified |
 | `new HttpRequest(method, url, headers, body)` | `headers` defaults to empty `HttpHeaders`, `body` to `""` |
 | `new HttpHeaders()` | `set(name, value)`, `get(name)` (`null` when missing), `has(name)` |
 | `new HttpResponse(statusCode, statusText, headers, body)` | Plain response record |
 | `HttpResponse_Parse(raw)` | An `HttpResponse` from raw response text; an error for empty or malformed input |
 | `Http_ParseUrl(url)` | Object with `scheme`, `host`, `port` (default 80 / 443) and `path` (default `/`, query included), or an error |
 
-`https://` URLs need a TLS build. `getAsync` / `postAsync` return an already
+`https://` URLs need a TLS build, and the server certificate is verified as
+described under [Certificate verification](#certificate-verification). `getAsync` / `postAsync` return an already
 resolved promise; the request itself runs synchronously.
 
 ## CLI
@@ -193,7 +228,7 @@ cmake --build build
 
 - Blocking I/O only (no epoll/kqueue event loop)
 - DNS returns IPv4 addresses only
-- TLS is client-only with no rigorous certificate verification
+- TLS is client-only (no server side), with no revocation checks (CRL/OCSP) and no client certificates
 - HTTP client is minimal: one request per connection (`Connection: close`), body read until EOF, no redirects, cookies, or chunked decoding
 - Errors returned as strings in most APIs, not thrown
 - Calls block. In one thread, `connect` before `accept` works (the listen backlog completes the connection), but `accept` before `connect` waits forever. Serve and connect from different threads (`@std/async/threading`) or processes
