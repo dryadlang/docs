@@ -60,9 +60,11 @@ Users must be able to:
 
 ```dryad
 import { Fs_ReadFile, Fs_WriteFile } from "@std/io/file";
+import "@acme/plugin";   // side effects only: runs the module, binds nothing
 ```
 
-- Parser: `parse_import_declaration()` — named imports only, string literal path.
+- Parser: `parse_import_declaration()`: named imports, or a bare string path
+  (an `ImportDeclaration` with no names); the path is a string literal.
 - Loader: `ModuleLoader::load_module()` — read source → lex → parse → execute in new `Environment`.
 - Binding: copies requested names into importer `current_env()`.
 
