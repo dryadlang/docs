@@ -31,7 +31,8 @@ C++ runtime / OS syscalls
 ├── collections/    List, Map, Set, Queue
 ├── io/             VFS, streams, paths, file I/O
 ├── async/          Promise, event loop, threads
-└── net/            sockets, TCP/UDP, TLS, HTTP
+├── net/            sockets, TCP/UDP, TLS, HTTP
+└── data/           data contracts, driver registry, memory SQL provider
 ```
 
 ## Guides
@@ -50,6 +51,7 @@ Every package is importable from `@std/<package>`, which resolves to its barrel
 | Async | [async.md](async.md) | `@std/async` |
 | Threading | [async-threading.md](async-threading.md) | `@std/async/threading` |
 | Networking | [net.md](net.md) | `@std/net` |
+| Data | [data.md](data.md) | `@std/data` |
 
 ## Naming
 
@@ -187,6 +189,7 @@ import { Promise_Resolve } from "@std/async";
 | I/O | `docs/examples/04-io/` |
 | Async | `docs/examples/05-async/` |
 | Networking | `docs/examples/06-net/` |
+| Data | `docs/examples/09-data/` |
 
 ## Diagram
 

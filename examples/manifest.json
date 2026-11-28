@@ -106,7 +106,9 @@
       "path": "06-net/tcp_client.dryad",
       "category": "net",
       "description": "TCP echo client (needs echo server on :9090)",
-      "flags": ["--allow-net"],
+      "flags": [
+        "--allow-net"
+      ],
       "optional": true
     },
     {
@@ -114,6 +116,20 @@
       "path": "06-net/http_parse.dryad",
       "category": "net",
       "description": "HTTP URL/response parsing (no network)",
+      "flags": []
+    },
+    {
+      "id": "data-quick-start",
+      "path": "09-data/quick_start.dryad",
+      "category": "data",
+      "description": "@std/data with the memory provider: create, insert with parameters, query, scalar",
+      "flags": []
+    },
+    {
+      "id": "data-logged-provider",
+      "path": "09-data/logged_provider.dryad",
+      "category": "data",
+      "description": "A complete data provider (logging wrapper) that passes DataConformance_Run",
       "flags": []
     },
     {
@@ -159,7 +175,9 @@
       "command": "compile",
       "target": "01-language/compile_decorator.dryad",
       "output": "/tmp/dryad_example.ll",
-      "flags": ["--aot"],
+      "flags": [
+        "--aot"
+      ],
       "description": "AOT LLVM IR generation"
     }
   ]

@@ -1,0 +1,105 @@
+// A data provider that wraps another one and logs each statement.
+// From docs/libraries/data-providers.md (section 8).
+
+import {
+    IDataDriver, IDataSession, IDataTransaction,
+    Data_Open, Data_RegisterDriver, Data_Execute, Data_Scalar, DataConformance_Run
+} from "@std/data";
+import { ObjectDisposedException } from "@std/core/exceptions";
+
+// "logged:<url>" opens <url> and logs each statement to `log`.
+class LoggedDriver implements IDataDriver {
+    constructor() {
+        this.log = [];
+    }
+
+    name: string {
+        get {
+            return "logged";
+        }
+    }
+
+    open(target) {
+        let inner = Data_Open(target);
+        if (inner[1] != null) {
+            return inner;
+        }
+        return [new LoggedSession(inner[0], this.log), null];
+    }
+}
+
+class LoggedSession implements IDataSession {
+    constructor(inner, log) {
+        this._inner = inner;
+        this._log = log;
+    }
+
+    execute(sql, params = []) {
+        if (this._inner == null) {
+            return [0, ObjectDisposedException("LoggedSession")];
+        }
+        __runtime_array_push(this._log, "execute: " + sql);
+        return this._inner.execute(sql, params);
+    }
+
+    query(sql, params = []) {
+        if (this._inner == null) {
+            return [null, ObjectDisposedException("LoggedSession")];
+        }
+        __runtime_array_push(this._log, "query: " + sql);
+        return this._inner.query(sql, params);
+    }
+
+    begin() {
+        if (this._inner == null) {
+            return [null, ObjectDisposedException("LoggedSession")];
+        }
+        let started = this._inner.begin();
+        if (started[1] != null) {
+            return started;
+        }
+        __runtime_array_push(this._log, "begin");
+        return [new LoggedTransaction(started[0], this._log), null];
+    }
+
+    dispose() {
+        if (this._inner != null) {
+            this._inner.dispose();
+            this._inner = null;
+        }
+        return null;
+    }
+}
+
+class LoggedTransaction implements IDataTransaction {
+    constructor(inner, log) {
+        this._inner = inner;
+        this._log = log;
+    }
+
+    commit() {
+        __runtime_array_push(this._log, "commit");
+        return this._inner.commit();
+    }
+
+    rollback() {
+        __runtime_array_push(this._log, "rollback");
+        return this._inner.rollback();
+    }
+
+    dispose() {
+        return this._inner.dispose();
+    }
+}
+
+let driver = new LoggedDriver();
+Data_RegisterDriver(driver);
+
+let db = Data_Open("logged:memory:demo")[0];
+Data_Execute(db, "CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT)");
+Data_Execute(db, "INSERT INTO notes VALUES (?, ?)", [1, "hello"]);
+print(Data_Scalar(db, "SELECT body FROM notes WHERE id = ?", [1])[0]);   // hello
+print(driver.log[1]);           // execute: INSERT INTO notes VALUES (?, ?)
+
+// The wrapper keeps every rule the memory provider keeps.
+print(__runtime_array_length(DataConformance_Run("logged:memory:")));   // 0
