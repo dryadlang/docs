@@ -16,7 +16,8 @@ Blocking TCP/UDP sockets, DNS resolution, optional TLS, and a minimal HTTP clien
 | `tls_stream.dryad` | TLS client wrapper (requires OpenSSL build) |
 | `socket_async.dryad` | Promise wrappers over blocking socket I/O |
 | `net_errors.dryad` | Error helpers |
-| `http/http_client.dryad` | Minimal HTTP GET/POST client |
+| `http/http_client.dryad` | Minimal HTTP GET/POST client, `SocketHttpTransport` |
+| `http/http_transport.dryad` | `IHttpTransport`, the contract a client sends through |
 | `http/http_url.dryad` | URL parsing |
 | `http/http_headers.dryad` | Header map |
 | `http/http_request.dryad` | Request builder |
@@ -152,7 +153,9 @@ while it runs.
 
 | Name | Description |
 |------|-------------|
-| `HttpClient_Create()`, `new HttpClient()` | Client with `get(url)`, `post(url, body)`, `send(request)`, `getAsync(url)`, `postAsync(url, body)`. Returns an `HttpResponse` or an error |
+| `HttpClient_Create(transport = null)`, `new HttpClient(transport = null)` | Client with `get(url)`, `post(url, body)`, `send(request)`, `getAsync(url)`, `postAsync(url, body)`. Returns an `HttpResponse` or an error (also for an invalid URL). Without a transport it connects over TCP/TLS |
+| `IHttpTransport` | Contract: `send(request)` returns an `HttpResponse` or an error string |
+| `new SocketHttpTransport()` | The default TCP/TLS transport as an `IHttpTransport`, to wrap or delegate to |
 | `new HttpRequest(method, url, headers, body)` | `headers` defaults to empty `HttpHeaders`, `body` to `""` |
 | `new HttpHeaders()` | `set(name, value)`, `get(name)` (`null` when missing), `has(name)` |
 | `new HttpResponse(statusCode, statusText, headers, body)` | Plain response record |
@@ -161,6 +164,36 @@ while it runs.
 
 `https://` URLs need a TLS build. `getAsync` / `postAsync` return an already
 resolved promise; the request itself runs synchronously.
+
+#### Custom transports
+
+An `HttpClient` sends every request through its transport, so a package can route
+HTTP anywhere (a proxy, a Unix socket, a test double, another protocol version)
+without changing the code that uses the client. Implement `IHttpTransport`:
+
+```dryad
+import { HttpClient_Create, HttpResponse, HttpHeaders, IHttpTransport } from "@std/net";
+
+// Answers locally, so tests run without a network.
+class FakeServer implements IHttpTransport {
+    send(request) {
+        if (request.url == "http://down.test/") {
+            return "connection refused";
+        }
+        return new HttpResponse(200, "OK", new HttpHeaders(), "you sent " + request.method);
+    }
+}
+
+let client = HttpClient_Create(new FakeServer());
+print(client.get("http://example.test/").body);    // you sent GET
+print(client.get("http://down.test/"));            // connection refused
+```
+
+The client passes the `HttpRequest` unchanged (`method`, `url`, `headers`, `body`).
+Return an `HttpResponse`, or an error string without throwing; the client stores
+errors in `_lastError`. A transport that is not an `IHttpTransport` gets
+`transport must implement IHttpTransport`; any other return value becomes
+`transport returned neither an HttpResponse nor an error`.
 
 ## CLI
 
