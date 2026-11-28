@@ -31,7 +31,8 @@ C++ runtime / OS syscalls
 ├── collections/    List, Map, Set, Queue
 ├── io/             VFS, streams, paths, file I/O
 ├── async/          Promise, event loop, threads
-└── net/            sockets, TCP/UDP, TLS, HTTP
+├── net/            sockets, TCP/UDP, TLS, HTTP
+└── process/        arguments, environment, working directory, exit
 ```
 
 ## Guides
@@ -50,6 +51,7 @@ Every package is importable from `@std/<package>`, which resolves to its barrel
 | Async | [async.md](async.md) | `@std/async` |
 | Threading | [async-threading.md](async-threading.md) | `@std/async/threading` |
 | Networking | [net.md](net.md) | `@std/net` |
+| Process | [process.md](process.md) | `@std/process` |
 
 ## Naming
 
