@@ -104,8 +104,15 @@ calls.
 `listen(backlog = 128)`, `accept()`, `send(buffer, offset, count)`,
 `receive(buffer, offset, count)`, `sendTo(host, port, buffer, offset, count)`,
 `receiveFrom(buffer, offset, count)` (returns `{ nbytes, host, port }`),
-`localPort()`, `shutdown(how)`, `close()`, `dispose()`. `send` / `receive`
-return a byte count; the others return `null` on success.
+`localPort()`, `setTimeouts(receiveMs, sendMs)`, `shutdown(how)`, `close()`,
+`dispose()`. `send` / `receive` return a byte count; the others return `null`
+on success.
+
+`setTimeouts` makes a `receive` or `send` that waits longer than the given
+milliseconds fail with an error result instead of blocking forever (`0` means
+no limit). A server sets it on every accepted connection so one idle or slow
+client cannot hold it. A peer that hangs up makes `send` return an error; it
+does not end the process.
 
 | Function | Returns |
 |----------|---------|
@@ -124,7 +131,7 @@ while it runs.
 | Name | Description |
 |------|-------------|
 | `TcpClient_Connect(host, port)` | A `TcpClient`. Check `client.connected`; on failure `client._lastError` holds the error |
-| `TcpClient` | `connected`, `send(buffer, offset, count)`, `receive(buffer, offset, count)`, `getStream()`, `close()`, `dispose()` |
+| `TcpClient` | `connected`, `send(buffer, offset, count)`, `receive(buffer, offset, count)`, `setTimeouts(receiveMs, sendMs)` (see `Socket`), `getStream()`, `close()`, `dispose()` |
 | `new TcpListener(host, port, backlog = 128)` | Server facade. `start()` binds and listens (port `0` picks one; read it from `listener.port`), `accept()` returns a `TcpClient`, `stop()`. `isListening` |
 | `NetworkStream` | A `Stream` over a connected socket: readable, writable, not seekable |
 | `NetworkStream_FromSocket(socket)` | A `NetworkStream`, or an error when `socket` is not a connected `Socket` |
@@ -186,6 +193,7 @@ cmake --build build
 | `__sendto_buffer` / `__recvfrom_buffer` | UDP I/O |
 | `__resolve_host` | DNS (IPv4 via getaddrinfo) |
 | `__shutdown` / `__get_errno` | Socket control |
+| `__set_socket_timeout` | `(fd, receiveMs, sendMs)`: `SO_RCVTIMEO` / `SO_SNDTIMEO`; `0` for none; `-1` on error |
 | `__tls_client_handshake` | TLS client (OpenSSL) |
 | `__tls_send_buffer` / `__tls_recv_buffer` | TLS I/O |
 
