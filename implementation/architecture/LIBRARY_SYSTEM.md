@@ -174,7 +174,7 @@ import { helper } from "./utils";
 For specifier `S`:
 
 1. **Built-in stdlib**: `@std/...` → `{DRYAD_STDLIB_DIR}/@std/...`.{dyd|dryad}
-2. **Installed libraries**: `@vendor/pkg/...` → search `DRYAD_LIBRARY_PATH` and project `dryad_modules/`
+2. **Installed libraries**: `@vendor/pkg/...` → search `DRYAD_LIBRARY_PATH` and project `dryad_modules/`. A bare name (`pkg`) is tried as a project file first and, failing that, as an unscoped installed package in the same places
 3. **Precompiled**: if `foo.dyl` exists beside `foo.dyd` and is fresh → load `.dyl`
 4. **Source fallback**: `foo.dyd` or `foo.dryad`
 5. **Relative** (phase 2): resolve from importing file directory
