@@ -10,8 +10,12 @@ import { Fs_ReadFile } from "@std/io/file";
 import { Vec2 } from "@test/geom";
 ```
 
-- **Scoped paths** (`@std/...`, `@vendor/pkg`) resolve via stdlib root and `DRYAD_LIBRARY_PATH`
+- **Scoped paths** (`@std/...`, `@vendor/pkg`) resolve via stdlib root, `DRYAD_LIBRARY_PATH` and the project's `dryad_modules/`
 - **Relative paths** (`./utils`, `../shared`) resolve from the importing file
+- **Bare names** (`"geom"`, `"utils/helpers"`) are a file of the project first; if there is none, a package installed without a scope in `dryad_modules/`. The project wins, so installing a package never changes what an existing import means
+
+A package directory resolves to the file named after it: `@acme/math` is
+`dryad_modules/@acme/math/math.dyd` (or `.dryad`).
 
 ## Export syntax
 
@@ -69,6 +73,13 @@ dryad install              # installs to dryad_modules/
 ```
 
 See [packages guide](../libraries/packages.md) and [DRYAD_TOML](../implementation/tooling/DRYAD_TOML.md).
+
+## Packages installed by Oak
+
+[Oak](https://github.com/dryadlang/oak), the package manager, installs git
+packages into `dryad_modules/` and the runtime finds them with no
+configuration. A package can import its own dependencies by name. See Oak's
+[guide to using packages from Dryad](https://github.com/dryadlang/oak/blob/main/docs/dryad.md).
 
 ## Circular imports
 
